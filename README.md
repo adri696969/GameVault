@@ -226,4 +226,4 @@ El projecte s'ha desenvolupat seguint les instruccions de `AGENTS.md`, que defin
 
 ## Enllaç públic de producció
 
-- Producció: _pendent d'afegir (URL de Vercel)_
+- Producció: ENGANXA_AQUI_LA_URL_DE_VERCEL

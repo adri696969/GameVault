@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStatus(status) {
+      return status is string && status in ['pending', 'playing', 'completed'];
+    }
+
+    function isValidCollectionCreate(userId, gameId) {
+      return request.resource.data.keys().hasOnly([
+          'gameId',
+          'userId',
+          'favorite',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.gameId is string
+        && request.resource.data.gameId == gameId
+        && request.resource.data.gameId.size() > 0
+        && request.resource.data.userId is string
+        && request.resource.data.userId == userId
+        && request.resource.data.favorite is bool
+        && isValidStatus(request.resource.data.status)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function isValidCollectionUpdate(userId, gameId) {
+      return request.resource.data.keys().hasOnly([
+          'gameId',
+          'userId',
+          'favorite',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.gameId == resource.data.gameId
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.gameId == gameId
+        && request.resource.data.userId == userId
+        && request.resource.data.favorite is bool
+        && isValidStatus(request.resource.data.status)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/collection/{gameId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidCollectionCreate(userId, gameId);
+      allow update: if isOwner(userId) && isValidCollectionUpdate(userId, gameId);
+      allow delete: if isOwner(userId);
+
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
